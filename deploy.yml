@@ -1,0 +1,39 @@
+---
+- name: Deploy web page in Docker
+  hosts: all
+  tasks:
+    - name: Make sure Docker is installed
+      apt:
+        name: docker.io
+        state: present
+        update_cache: yes
+
+    - name: Create app folder
+      file:
+        path: /opt/webapp
+        state: directory
+
+    - name: Copy app files
+      copy:
+        src: "{{ item }}"
+        dest: /opt/webapp/{{ item }}
+      loop:
+        - index.html
+        - Dockerfile
+
+    - name: Build the image
+      community.docker.docker_image:
+        name: myweb
+        tag: v1
+        source: build
+        build:
+          path: /opt/webapp
+
+    - name: Run the container
+      community.docker.docker_container:
+        name: web
+        image: myweb:v1
+        state: started
+        published_ports:
+          - "8080:80"
+        recreate: yes
